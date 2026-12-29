@@ -15,4 +15,5 @@ DBConfig = {
 }
 
 ActiveRecord::Base.configurations = { 'production' => DBConfig }
-ActiveRecord::Base.establish_connection(:production)
+# Only the live spec needs MySQL (and the mysql2 gem).
+ActiveRecord::Base.establish_connection(:production) if DB2S3::Config.const_defined?('S3')
