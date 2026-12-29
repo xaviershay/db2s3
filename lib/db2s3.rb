@@ -1,6 +1,6 @@
 require 'active_support'
 require 'active_support/all'
-require 'aws/s3'
+require 'aws-sdk-s3'
 require 'tempfile'
 require 'time'
 
@@ -118,38 +118,39 @@ class DB2S3
 
     def ensure_connected
       return if @connected
-      AWS::S3::Base.establish_connection!(DB2S3::Config::S3.slice(:access_key_id, :secret_access_key).merge(:use_ssl => true))
-      AWS::S3::Bucket.create(bucket)
+      config = DB2S3::Config::S3
+      @client = Aws::S3::Client.new(
+        :access_key_id     => config[:access_key_id],
+        :secret_access_key => config[:secret_access_key],
+        :region            => config[:region] || 'us-east-1'
+      )
+      begin
+        @client.create_bucket(:bucket => bucket)
+      rescue Aws::S3::Errors::BucketAlreadyOwnedByYou
+      end
       @connected = true
     end
 
     def store(file_name, file)
       ensure_connected
-      AWS::S3::S3Object.store(file_name, file, bucket)
+      @client.put_object(:bucket => bucket, :key => file_name, :body => file)
     end
 
     def fetch(file_name)
       ensure_connected
-      AWS::S3::S3Object.find(file_name, bucket)
-
       file = Tempfile.new("dump")
-      File.open(file.path, 'w') do |f|
-        AWS::S3::S3Object.stream(file_name, bucket) do |chunk|
-          f.write chunk
-        end
-      end
+      @client.get_object(:bucket => bucket, :key => file_name, :response_target => file.path)
       file
     end
 
     def list
       ensure_connected
-      AWS::S3::Bucket.find(bucket).objects.collect {|x| x.path }
+      @client.list_objects_v2(:bucket => bucket).flat_map {|page| page.contents.map(&:key) }
     end
 
     def delete(file_name)
-      if object = AWS::S3::S3Object.find(file_name, bucket)
-        object.delete
-      end
+      ensure_connected
+      @client.delete_object(:bucket => bucket, :key => file_name)
     end
 
     private

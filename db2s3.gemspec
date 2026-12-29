@@ -44,7 +44,7 @@ Gem::Specification.new do |s|
   ]
 
   s.add_dependency "activesupport"
-  s.add_dependency "aws-s3"
+  s.add_dependency "aws-sdk-s3"
   s.add_development_dependency "activerecord"
   s.add_development_dependency "rspec", "~> 3.0"
 
