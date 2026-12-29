@@ -43,6 +43,11 @@ Gem::Specification.new do |s|
      "spec/spec_helper.rb"
   ]
 
+  s.add_dependency "activesupport"
+  s.add_dependency "aws-sdk-s3"
+  s.add_development_dependency "activerecord"
+  s.add_development_dependency "rspec", "~> 3.0"
+
   if s.respond_to? :specification_version then
     current_version = Gem::Specification::CURRENT_SPECIFICATION_VERSION
     s.specification_version = 3
