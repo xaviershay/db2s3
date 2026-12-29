@@ -1,10 +1,8 @@
-begin
-  require 'activesupport' # The old one
-rescue LoadError
-  require 'active_support' # The new one
-end
+require 'active_support'
+require 'active_support/all'
 require 'aws/s3'
 require 'tempfile'
+require 'time'
 
 class DB2S3
   class Config
@@ -15,7 +13,7 @@ class DB2S3
 
   def full_backup
     file_name = "dump-#{db_credentials[:database]}-#{Time.now.utc.strftime("%Y%m%d%H%M")}.sql.gz"
-    store.store(file_name, open(dump_db.path))
+    store.store(file_name, File.open(dump_db.path))
     store.store(most_recent_dump_file_name, file_name)
   end
 
@@ -29,7 +27,7 @@ class DB2S3
   def clean
     to_keep = []
     filelist = store.list
-    files = filelist.reject {|file| file.ends_with?(most_recent_dump_file_name) }.collect do |file|
+    files = filelist.reject {|file| file.end_with?(most_recent_dump_file_name) }.collect do |file|
       {
         :path => file,
         :date => Time.parse(file.split('-').last.split('.').first)
@@ -51,7 +49,7 @@ class DB2S3
     end
 
     to_destroy = filelist - to_keep.uniq.collect {|x| x[:path] }
-    to_destroy.delete_if {|x| x.ends_with?(most_recent_dump_file_name) }
+    to_destroy.delete_if {|x| x.end_with?(most_recent_dump_file_name) }
     to_destroy.each do |file|
       store.delete(file.split('/').last)
     end
@@ -135,7 +133,7 @@ class DB2S3
       AWS::S3::S3Object.find(file_name, bucket)
 
       file = Tempfile.new("dump")
-      open(file.path, 'w') do |f|
+      File.open(file.path, 'w') do |f|
         AWS::S3::S3Object.stream(file_name, bucket) do |chunk|
           f.write chunk
         end
